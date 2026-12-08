@@ -68,10 +68,10 @@
     <button id="btnDemo">🤖 DEMO</button>
   </div>
   <div id="help">
-    <b>Flippers:</b> ← / → arrows, <b>Z</b> &amp; <b>M</b>, or tap left / right side of the table.<br>
-    <b>Plunger:</b> hold <b>Space</b> (or the LAUNCH button), release to shoot — power matters!<br>
-    <b>N</b> nudge · <b>P</b> pause · <b>S</b> sound · <b>Enter</b> start / restart.<br>
-    Light all 3 top lanes or drop all 3 targets to raise the multiplier. Hit the ramp 2× or clear the targets for <b>MULTIBALL</b>!
+    Flippers live on <b>←</b> / <b>→</b> (or <b>Z</b> &amp; <b>M</b>) — on a phone, just tap the side of the table you want.<br>
+    Hold <b>Space</b> to pull the plunger, let go to shoot. A gentle pull is a skill shot; a full pull loops the top.<br>
+    <b>N</b> nudge · <b>P</b> pause · <b>S</b> sound · <b>Enter</b> start again.<br>
+    Light the three top lanes or drop the target bank to raise your multiplier — and if you want chaos, hit the ramp twice for <b>MULTIBALL</b>.
   </div>
 </div>
 <script>
@@ -210,7 +210,7 @@ function startGame(g){
   g.rollovers.forEach(function(r){ r.lit=false; r.inside=false; });
   g.state='play';
   serveBall(g);
-  setMessage(g,'BALL 1 — GOOD LUCK!',1.8);
+  setMessage(g,'BALL 1 — YOU\'VE GOT THIS',1.8);
   g.events.push({type:'start'});
 }
 function launchBall(g,b){
@@ -229,7 +229,7 @@ function endBall(g){
   if(g.time<(g.ballSaveUntil||0) && !g.ballSaveUsed){
     g.ballSaveUsed=true;
     serveBall(g);
-    setMessage(g,'BALL SAVE!',1.8);
+    setMessage(g,'SAVED! NICE ONE',1.8);
     g.events.push({type:'ballsave'});
     return;
   }
@@ -258,7 +258,7 @@ function stepBall(g,b,h){
       var jackpot = g.balls.length>1;
       addScore(g, jackpot?1000:500, true, b.x, b.y-20);
       g.rampCount++;
-      setMessage(g, jackpot?'JACKPOT!':'RAMP +'+(500*g.multiplier),1.4);
+      setMessage(g, jackpot?'JACKPOT! WHAT A SHOT':'RAMP! +'+(500*g.multiplier),1.4);
       g.events.push({type:'ramp', x:b.x, y:b.y});
       if(g.rampCount%2===0) triggerMultiball(g);
     } else {
@@ -505,6 +505,41 @@ function drawStatic(ctx){
   ctx.font='800 30px Arial'; ctx.textAlign='center';
   ctx.fillStyle='rgba(232,121,249,0.10)';
   ctx.fillText('NEON PINBALL',240,196);
+  ctx.font='600 11px Arial';
+  ctx.fillStyle='rgba(165,180,252,0.16)';
+  ctx.fillText('· EST. TONIGHT · ONE TABLE · NO QUARTERS NEEDED ·',240,214);
+  /* bumper halo rings painted on the playfield */
+  BUMPERS.forEach(function(bp){
+    ctx.beginPath(); ctx.arc(bp.x,bp.y,bp.r+9,0,6.2832);
+    ctx.strokeStyle='rgba(251,191,36,0.18)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(bp.x,bp.y,bp.r+15,0,6.2832);
+    ctx.strokeStyle='rgba(251,191,36,0.08)'; ctx.lineWidth=1.5; ctx.stroke();
+  });
+  /* target-bank label + guide chevrons pointing at the greedy shot */
+  ctx.font='700 10px Arial'; ctx.textAlign='center';
+  ctx.fillStyle='rgba(244,114,182,0.55)';
+  ctx.fillText('TARGETS',58,342);
+  ctx.fillText('‹‹',82,445);
+  /* ramp mouth glow: soft concentric rings (reads well in any renderer) */
+  for(var gr=46; gr>=10; gr-=12){
+    ctx.beginPath(); ctx.arc(404,298,gr,0,6.2832);
+    ctx.fillStyle='rgba(232,121,249,0.05)'; ctx.fill();
+  }
+  ctx.font='700 10px Arial';
+  ctx.fillStyle='rgba(240,171,252,0.6)';
+  ctx.fillText('RAMP',404,352);
+  /* inlane guide arrows */
+  ctx.font='700 14px Arial';
+  ctx.fillStyle='rgba(103,232,249,0.45)';
+  ctx.fillText('▽',112,668); ctx.fillText('▽',368,668);
+  /* apron art: little stars flanking the drain */
+  ctx.font='12px Arial';
+  ctx.fillStyle='rgba(250,204,21,0.35)';
+  ctx.fillText('✦',196,756); ctx.fillText('✦',284,756); ctx.fillText('✦',240,772);
+  /* subtle vignette so the table edges fall off into the dark */
+  var vg=ctx.createRadialGradient(240,400,240,240,400,560);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.35)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
   /* ramp wireform */
   ctx.strokeStyle='rgba(232,121,249,0.30)'; ctx.lineWidth=15; ctx.lineCap='round';
   ctx.beginPath();
@@ -626,10 +661,17 @@ function drawDynamic(ctx,g,ui){
     ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.2832);
     ctx.fillStyle='rgba('+p.c+','+Math.max(0,p.life/p.max)+')'; ctx.fill();
   });
-  /* score popups */
-  ctx.font='700 15px Arial'; ctx.textAlign='center';
+  /* score popups — bigger hauls get bigger type, all with a soft dark outline */
+  ctx.textAlign='center';
   ui.popups.forEach(function(p){
-    ctx.fillStyle='rgba(250,204,21,'+Math.max(0,p.life/p.max)+')';
+    var a=Math.max(0,p.life/p.max);
+    var size=p.pts>=1000?24:(p.pts>=500?19:15);
+    ctx.font='800 '+size+'px Arial';
+    if(ctx.strokeText){
+      ctx.strokeStyle='rgba(10,6,32,'+(0.85*a)+')'; ctx.lineWidth=4;
+      ctx.strokeText('+'+p.pts,p.x,p.y);
+    }
+    ctx.fillStyle='rgba(250,204,21,'+a+')';
     ctx.fillText('+'+p.pts,p.x,p.y);
   });
   /* center message */
@@ -645,7 +687,7 @@ function drawDynamic(ctx,g,ui){
     ctx.font='800 26px Arial'; ctx.textAlign='center'; ctx.fillStyle='#e0f2fe';
     ctx.fillText('PRESS START',240,420);
     ctx.font='600 14px Arial'; ctx.fillStyle='#a5b4fc';
-    ctx.fillText('or tap the table',240,444);
+    ctx.fillText('or tap the table — three balls, one ramp, no mercy',240,444);
   }
   if(g.state==='gameover'){
     ctx.font='800 34px Arial'; ctx.textAlign='center'; ctx.fillStyle='#f472b6';
@@ -653,7 +695,7 @@ function drawDynamic(ctx,g,ui){
     ctx.font='700 18px Arial'; ctx.fillStyle='#e0f2fe';
     ctx.fillText('SCORE '+g.score,240,430);
     ctx.font='600 14px Arial'; ctx.fillStyle='#a5b4fc';
-    ctx.fillText('Press START to play again',240,456);
+    ctx.fillText('One more? Press START',240,456);
   }
   if(g.paused){
     ctx.font='800 28px Arial'; ctx.textAlign='center'; ctx.fillStyle='#e0f2fe';
