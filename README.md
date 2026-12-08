@@ -68,6 +68,15 @@ Everything is drawn in code on a canvas: the neon table, ball trails, score
 popups, particles, flashing lamps. The sounds are synthesized with WebAudio,
 so the whole game really is one file with nothing to fetch.
 
+The last thing I fussed over was how the table *feels* when you hit
+something. A real cabinet shudders a little when a pop bumper fires, and a
+big shot — the ramp, a multiball start — lands with a tiny beat of weight
+before the ball flies on. So the table shakes in proportion to the hit,
+freezes for a few frames on the big moments, and score popups pop in with a
+little overshoot. None of it touches the physics; it's all presentation, but
+it's the difference between a simulation and a machine. (If your system
+asks for reduced motion, the shaking politely switches itself off.)
+
 ## Scoring, for the score-chasers
 
 | Shot | Points |
